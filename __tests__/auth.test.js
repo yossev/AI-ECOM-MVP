@@ -99,3 +99,36 @@ describe("Auth API Tests", () => {
   });
 
 });
+
+
+// ------------------------------
+//           ADMIN TESTS
+// ------------------------------
+
+describe("Admin Only Routes Tests", () => {
+  test("Only admins can access Users list", async() => {
+    // Create a user
+    await request(app)
+      .post("/api/auth/register")
+      .send({
+        name: "John",
+        email: "john@example.com",
+        password: "123456",
+        location: "testlocation"
+      });
+    // Login that user
+    const loginRes = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: "john@example.com",
+        password: "123456"
+      });
+    // Try accessing the User list
+  const token = loginRes.body.token;
+  const res = await request(app)
+      .get("/api/auth/admin/users")
+      .set("Authorization", token);   // <-- IMPORTANT
+
+    expect(res.statusCode).toBe(403);
+  })
+})

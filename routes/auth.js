@@ -12,6 +12,7 @@ function auth(req, res, next) {
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.user = decoded.id;
+    req.isAdmin = decoded.isAdmin;
     next();
   } catch (err) {
     res.status(400).json({ msg: "Invalid token" });
@@ -52,7 +53,7 @@ router.post('/login', async (req, res) => {
     const match = await bcrypt.compare(password, user.password);
     if (!match) return res.status(400).json({ msg: "Wrong password" });
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "1d" });
+    const token = jwt.sign({ id: user._id, isAdmin: user.isAdmin }, process.env.JWT_SECRET, { expiresIn: "1d" });
 
     res.json({ msg: "Logged in", token });
 
@@ -80,5 +81,53 @@ router.delete('/me', auth, async (req, res) => {
   await User.findByIdAndDelete(req.user);
   res.json({ msg: "Account deleted" });
 });
+
+
+// -----------------------
+// ADMIN ENDPOINTS
+
+function admin(req, res, next) {
+  if (!req.user) return res.status(401).json({ msg: "Not authenticated" });
+
+  User.findById(req.user)
+    .then(user => {
+      if (!user || !user.isAdmin) {
+        return res.status(403).json({ msg: "Access denied: Admins only" });
+      }
+      next();
+    })
+    .catch(err => res.status(500).json({ error: err.message }));
+}
+
+// GET ALL USERS
+router.get('/admin/users', auth, admin, async (req, res) => {
+  try {
+  const users = await User.find().select("-password");
+  res.json(users);
+}
+catch(err) {
+  console.error("ADMIN ERROR:", err);
+  res.status(404).json({ error: err.message });
+}
+
+});
+
+// DELETE ANY USER
+router.delete('/admin/users/:id', auth, admin, async (req, res) => {
+  await User.findByIdAndDelete(req.params.id);
+  res.json({ msg: "User deleted" });
+});
+
+// PROMOTE USER TO AN ADMIN
+router.put('/admin/promote/:id', auth, admin, async (req, res) => {
+  const updated = await User.findByIdAndUpdate(
+    req.params.id,
+    { isAdmin: true },
+    { new: true }
+  );
+  res.json(updated);
+});
+
+
 
 module.exports = router;

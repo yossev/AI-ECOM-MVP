@@ -1,5 +1,4 @@
 const mongoose = require("mongoose")
-import { AutoIncrementID } from '@typegoose/auto-increment';
 
 
 const productSchema = new mongoose.Schema({
@@ -26,5 +25,6 @@ const productSchema = new mongoose.Schema({
   _id: {
     type: Number, required: true, unique: true
   }
-
 })
+
+module.exports = mongoose.model('Product', productSchema);

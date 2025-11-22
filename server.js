@@ -4,6 +4,8 @@ app.use(express.json());
 
 // routes
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/auth', require('./routes/product_service'));
+
 
 module.exports = app;
 
